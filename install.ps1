@@ -47,6 +47,14 @@ $LauncherDest = Join-Path $UserGrok "bin\grok-smart.ps1"
 Copy-Item -Force $Launcher $LauncherDest
 Write-Host "Installed launcher: grok-smart.ps1" -ForegroundColor Green
 
+# 3b. Create a .cmd wrapper that bypasses execution policy (for cmd.exe and restricted PowerShell)
+$CmdWrapper = Join-Path $UserGrok "bin\grok-smart.cmd"
+@"
+@echo off
+powershell -ExecutionPolicy Bypass -File "%~dp0grok-smart.ps1" %*
+"@ | Out-File -FilePath $CmdWrapper -Encoding ASCII -Force
+Write-Host "Installed bypass wrapper: grok-smart.cmd (use from cmd or when policy blocks)" -ForegroundColor Green
+
 # 4. Merge config (personas + subagent models + skill paths)
 $ConfigPath = Join-Path $UserGrok "config.toml"
 $ConfigExample = Join-Path $Root ".grok\config.toml.example"

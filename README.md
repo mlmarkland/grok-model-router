@@ -26,17 +26,25 @@ Then restart Grok Build.
 **Best automation experience (recommended):**
 
 ```powershell
-# From anywhere after install
-powershell -File "$HOME\.grok\bin\grok-smart.ps1" "Refactor the entire agent system to use the new patterns across 8 files"
+# From PowerShell (after install)
+& "$HOME\.grok\bin\grok-smart.ps1" "Refactor the entire agent system..."
 
-# Or add $HOME\.grok\bin to PATH and simply:
+# From cmd.exe (uses bypass wrapper):
 grok-smart "Implement the full feature following the attached spec"
+
+# On macOS/Linux:
+./bin/grok-smart.sh "Your complex task here"
 ```
 
 The launcher will:
-1. Classify the prompt
+1. Classify the prompt (heuristic scoring + automatic LLM tie-breaker call on borderline/low-confidence cases)
 2. Pick the optimal model
 3. Launch `grok -m <chosen-model>` automatically
+
+**Execution policy note** (Windows): If PowerShell blocks scripts, use the generated `grok-smart.cmd` (it uses `-ExecutionPolicy Bypass`) or run once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+Unix/macOS users use `bin/grok-smart.sh` (chmod +x it).
 
 Inside the TUI, the `model-router` skill is registered and will be consulted for subagent delegation and recommendations.
 

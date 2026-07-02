@@ -35,36 +35,44 @@ Run classification (use the companion script `python scripts/grok-model-router.p
    - Immediately analyze using the rules or by calling the router script via the terminal tool.
    - Clearly state: "Routing decision: Using `MODEL_NAME` because ..."
 
-2. **Apply the decision**:
-   - **If still in main session**: Output the exact command the user should run:
-     ```
-     /model grok-composer-2.5-fast
-     ```
-     (or grok-build)
+2. **Apply the decision (MAX AUTO-SPAWN)**:
+   - Do **NOT** just tell the user to switch unless the entire remaining work is simple.
+   - **Baked-in rule**: For any task that is long, complex, multi-file, or instruction-heavy:
+     Immediately call the spawn_subagent tool using the matching persona.
+     This forces the optimal model for the child without changing the parent session.
 
-   - **Preferred for automation — use subagents**:
-     Spawn work using the correct persona or role that carries the model override:
-     - For long/complex work: use persona `long-horizon` (maps to composer)
-     - For everything else: use default or `quick-cli`
-
-     Example:
+     **Long/complex task example (use this pattern):**
      ```
      spawn_subagent(
-       prompt="...",
-       subagent_type="general-purpose",
-       # The persona below forces the model
+         prompt="<<the full subtask here>>",
+         description="Implement long-horizon work",
+         subagent_type="general-purpose",
+         # persona forces grok-composer-2.5-fast
      )
      ```
 
+     **Quick / parallel / image task example:**
+     ```
+     spawn_subagent(
+         prompt="<<the full subtask here>>",
+         description="Quick native work",
+         subagent_type="general-purpose",
+         # persona forces grok-build
+     )
+     ```
+
+   - For very large work, break into phases and spawn multiple subagents in parallel, each with the right persona.
+
 3. **Always prefer delegation for big tasks**:
-   Break the user's request into research / plan / implement phases and spawn subagents with the model best suited to each phase.
+   Break the user's request into research / plan / implement / verify phases.
+   Spawn each phase as a subagent using the persona that matches its characteristics (long-horizon vs quick).
 
 4. **After routing**, proceed with the work using the optimal model (via subagent or after user switches).
 
 ## Companion Tools (use them)
 
-- `scripts/grok-model-router.py "the prompt"` → returns BEST_MODEL + reasons + confidence
-- `bin/grok-smart.ps1 "the prompt"` (outside TUI) → classifies + launches grok with correct -m automatically
+- `scripts/grok-model-router.py "the prompt"` → returns BEST_MODEL + reasons + confidence. For borderline cases it can call the model itself for a tie-breaker (--use-llm).
+- `bin/grok-smart.ps1 "the prompt"` (outside TUI) → classifies (with LLM fallback) + launches grok with correct -m automatically. Also has Unix version (grok-smart.sh).
 - `.grok/config.toml` (project or user) → defines personas and subagent model routing
 
 ## Personas & Roles (Configured in .grok/config.toml)

@@ -13,6 +13,9 @@ Usage (max automation):
   python scripts/grok-model-router.py "prompt" --recommend   # just the model id
   python scripts/grok-model-router.py "prompt" --launch      # launch grok with chosen model (if prompt provided)
 
+Borderline cases automatically query the model for a tie-breaker (when confidence low).
+You can force it with: --use-llm
+
 The script is the core of the automated switching system.
 """
 
@@ -21,6 +24,7 @@ import re
 import json
 import argparse
 import subprocess
+import os
 from typing import Dict, Any, Optional
 
 DEFAULT_MODEL = "grok-build"
@@ -109,7 +113,7 @@ def classify(prompt: str) -> Dict[str, Any]:
         recommended = DEFAULT_MODEL
         confidence = min(88, 60 + int(abs(delta) / 2))
 
-    return {
+    result = {
         "recommended": recommended,
         "confidence": confidence,
         "composer_score": composer_score,
@@ -119,6 +123,50 @@ def classify(prompt: str) -> Dict[str, Any]:
         "reasons": reasons or ["balanced default"],
         "prompt_preview": (prompt[:100] + "...") if len(prompt) > 100 else prompt,
     }
+
+    # For borderline cases, optionally ask the model itself
+    if confidence < 68 or abs(delta) < 15:
+        llm_pick = query_model_for_classification(prompt, model="grok-build")
+        if llm_pick and llm_pick != result["recommended"]:
+            result["recommended"] = llm_pick
+            result["confidence"] = max(result["confidence"], 70)
+            result["reasons"].append("LLM tie-breaker used for borderline case")
+            result["llm_used"] = True
+
+    return result
+
+
+def query_model_for_classification(prompt: str, model: str = "grok-build", timeout: int = 25) -> Optional[str]:
+    """
+    For borderline cases, call the Grok model (via the grok CLI if available)
+    to get a second opinion on which model is best.
+    Returns the recommended model name or None on failure.
+    """
+    meta_prompt = (
+        "You are an expert model router for Grok Build.\n"
+        "Given the user's task below, reply with ONLY one of these two strings:\n"
+        "grok-build\n"
+        "grok-composer-2.5-fast\n\n"
+        f"Task: {prompt}\n\n"
+        "Which model will give the best outcome? Reply with exactly one of the two model names above."
+    )
+
+    try:
+        proc = subprocess.run(
+            ["grok", "-m", model, "-p", meta_prompt],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=os.environ.copy()
+        )
+        output = (proc.stdout or "").strip().lower()
+        if "composer" in output or "grok-composer" in output:
+            return COMPOSER_MODEL
+        if "build" in output or "grok-build" in output:
+            return DEFAULT_MODEL
+    except Exception:
+        pass
+    return None
 
 def launch_grok(prompt: str, model: str) -> None:
     """Attempt to launch grok with the chosen model and the prompt."""
@@ -136,6 +184,7 @@ def main():
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--recommend", action="store_true", help="Output only the model name")
     parser.add_argument("--launch", action="store_true", help="Launch grok -m <model> with the prompt")
+    parser.add_argument("--use-llm", action="store_true", help="Force LLM tie-breaker even if not borderline")
     args = parser.parse_args()
 
     if args.prompt:
@@ -148,6 +197,15 @@ def main():
         sys.exit(1)
 
     result = classify(prompt)
+
+    # Explicit --use-llm forces the model query
+    if args.use_llm or result.get("confidence", 100) < 68:
+        llm_pick = query_model_for_classification(prompt)
+        if llm_pick and llm_pick != result["recommended"]:
+            result["recommended"] = llm_pick
+            result["confidence"] = max(result.get("confidence", 0), 72)
+            result.setdefault("reasons", []).append("LLM tie-breaker (forced or borderline)")
+            result["llm_used"] = True
 
     if args.json:
         print(json.dumps(result, indent=2))
