@@ -47,7 +47,14 @@ $LauncherDest = Join-Path $UserGrok "bin\grok-smart.ps1"
 Copy-Item -Force $Launcher $LauncherDest
 Write-Host "Installed launcher: grok-smart.ps1" -ForegroundColor Green
 
-# 3b. Create a .cmd wrapper that bypasses execution policy (for cmd.exe and restricted PowerShell)
+# 3b. Copy the Python classifier scripts (needed by launcher)
+$ScriptsSource = Join-Path $Root "scripts"
+$ScriptsDest = Join-Path $UserGrok "scripts"
+New-Item -ItemType Directory -Force -Path $ScriptsDest | Out-Null
+Copy-Item -Recurse -Force (Join-Path $ScriptsSource "*") $ScriptsDest
+Write-Host "Installed classifier scripts" -ForegroundColor Green
+
+# 3c. Create a .cmd wrapper that bypasses execution policy (for cmd.exe and restricted PowerShell)
 $CmdWrapper = Join-Path $UserGrok "bin\grok-smart.cmd"
 @"
 @echo off

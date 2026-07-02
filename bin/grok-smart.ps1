@@ -19,11 +19,25 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Root = Split-Path -Parent $PSScriptRoot
-$Router = Join-Path $Root "scripts\grok-model-router.py"
+# Resolve the Python classifier location portably.
+# Works both from source tree and after install to ~/.grok
+$possibleScriptRoots = @(
+    (Split-Path -Parent $PSScriptRoot),                    # dev: next to bin/
+    "$HOME\.grok",                                         # installed location
+    $PSScriptRoot                                          # fallback
+)
 
-if (-not (Test-Path $Router)) {
-    Write-Error "Router script not found at $Router"
+$Router = $null
+foreach ($root in $possibleScriptRoots) {
+    $candidate = Join-Path $root "scripts\grok-model-router.py"
+    if (Test-Path $candidate) {
+        $Router = $candidate
+        break
+    }
+}
+
+if (-not $Router) {
+    Write-Error "Could not locate grok-model-router.py. Expected in one of: $($possibleScriptRoots -join ', ')\scripts"
     exit 1
 }
 
@@ -45,6 +59,11 @@ if ($Json) { $routerArgs += "--json" }
 if (-not $NoLaunch) { $routerArgs += "--launch" }
 
 $result = Invoke-Router -RouterArgs $routerArgs
+
+# Always surface the classifier output
+if ($result) {
+    $result | Out-Host
+}
 
 if ($LASTEXITCODE -ne 0 -or -not $result) {
     Write-Warning "Router failed or returned no result. Falling back to grok-build."
