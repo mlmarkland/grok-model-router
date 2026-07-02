@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head><title>Grok Launch Choice Mockups</title><style>body{font-family:monospace;background:#111;color:#0f0;padding:20px} .terminal{background:#000;border:1px solid #0f0;padding:10px;margin:10px 0;white-space:pre} .prompt{color:#ff0} </style></head>
+<body>
+<h2>Possible "Always On" Launch Prompts</h2>
+<p>Option 1: Simple every-launch menu</p>
+<div class='terminal'>C:\dev> grok
+[grok-model-router] grok-smart (smart model routing) or plain grok? [s]mart / [p]lain (default: s) 
+s
+Launching with grok-smart...
+=== Grok Model Router ===
+Recommended: grok-composer-2.5-fast ...
+</div>
+<p>Option 2: With memory per session</p>
+<div class='terminal'>PS> grok
+Use smart routing this session? [Y/n] y
+... (no prompt on next grok in same shell)
+</div>
+<p>Option 3: Non-interactive friendly</p>
+<div class='terminal'>grok -p "task"
+(uses default smart, or GROK_LAUNCHER=plain grok -p "task")
+</div>
+</body>
+</html>

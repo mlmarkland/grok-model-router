@@ -25,21 +25,30 @@ Then restart Grok Build.
 
 **Best automation experience (recommended):**
 
+Now **always on** by default:
+
 ```powershell
-# From PowerShell (after install)
-& "$HOME\.grok\bin\grok-smart.ps1" "Refactor the entire agent system..."
-
-# From cmd.exe (uses bypass wrapper):
-grok-smart "Implement the full feature following the attached spec"
-
-# On macOS/Linux:
-./bin/grok-smart.sh "Your complex task here"
+grok "your task or prompt here"
+# On first `grok` (or grok -p / grok agent ...) in a PowerShell session:
+#   [always-on] grok-smart (smart model routing) or plain grok? (s/p, default s)
+# Choice is remembered for the rest of the shell session (no more prompts).
 ```
 
-The launcher will:
-1. Classify the prompt (heuristic scoring + automatic LLM tie-breaker call on borderline/low-confidence cases)
-2. Pick the optimal model
-3. Launch `grok -m <chosen-model>` automatically
+This uses the `grok.ps1` wrapper (installed to `~/.grok\bin\grok.ps1`).
+
+Explicit smart launcher still available:
+```powershell
+& "$HOME\.grok\bin\grok-smart.ps1" "Refactor the entire agent system..."
+grok-smart "Implement the full feature..."
+```
+
+On macOS/Linux use the .sh for explicit smart.
+
+The wrapper will:
+1. Ask **once per PowerShell session** (memory via $env:GROK_SESSION_MODE)
+2. If smart + prompt detected: classify with LLM tie-breaker fallback and launch with best -m model
+3. Plain mode or no-prompt (TUI/agent start): direct to real grok.exe
+4. All original flags/args passed through
 
 **Execution policy note** (Windows): If PowerShell blocks scripts, use the generated `grok-smart.cmd` (it uses `-ExecutionPolicy Bypass`) or run once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
@@ -103,6 +112,16 @@ You can extend with more personas, models, or even route different subagent type
 2. Update `scripts/grok-model-router.py` weights/reasons
 3. Update the SKILL.md decision matrix
 4. Re-run `install.ps1` (or just restart Grok)
+
+## Development Docs
+
+Full context, design (including the "always on" per-session memory choice), implementation, bootstrap, and testing notes live in:
+
+```
+grok-launcher-wrapper-docs/
+```
+
+These were saved directly from the development session.
 
 ## GitHub Private Repo
 

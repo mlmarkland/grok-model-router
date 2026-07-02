@@ -54,6 +54,13 @@ New-Item -ItemType Directory -Force -Path $ScriptsDest | Out-Null
 Copy-Item -Recurse -Force (Join-Path $ScriptsSource "*") $ScriptsDest
 Write-Host "Installed classifier scripts" -ForegroundColor Green
 
+# 3c. Deploy the always-on grok wrapper (intercepts `grok` in this PATH dir)
+# This makes "grok" always-on: prompts once per shell session for grok-smart vs plain.
+$WrapperSource = Join-Path $Root "bin\grok.ps1"
+$WrapperDest = Join-Path $UserGrok "bin\grok.ps1"
+Copy-Item -Force $WrapperSource $WrapperDest
+Write-Host "Installed always-on grok wrapper (grok.ps1 takes precedence in PowerShell)" -ForegroundColor Green
+
 # 3c. Create a .cmd wrapper that bypasses execution policy (for cmd.exe and restricted PowerShell)
 $CmdWrapper = Join-Path $UserGrok "bin\grok-smart.cmd"
 @"
