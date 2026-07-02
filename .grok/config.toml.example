@@ -1,0 +1,35 @@
+# Example configuration for grok-model-router
+# Copy/merge this into ~/.grok/config.toml or your project .grok/config.toml
+
+[models]
+default = "grok-build"
+
+[subagents]
+enabled = true
+
+[subagents.models]
+explore = "grok-build"
+plan = "grok-build"
+
+[subagents.personas.long-horizon]
+description = "Long-horizon complex coding and detailed instruction following"
+model = "grok-composer-2.5-fast"
+instructions = "You are optimized for sustained, complex, multi-step agentic work. Follow detailed instructions precisely and maintain coherence over long sessions."
+
+[subagents.personas.quick-cli]
+description = "Fast native Grok Build behavior"
+model = "grok-build"
+instructions = "Use full strengths of grok-build: parallel subagents, images, terminal/git operations. Be efficient."
+
+[subagents.roles.researcher]
+description = "Research and exploration"
+default_capability_mode = "read-only"
+model = "grok-build"
+
+[subagents.roles.implementer]
+description = "Implementation and refactoring"
+model = "grok-composer-2.5-fast"
+
+[skills]
+# Add the router skills directory (the install script does this automatically)
+# paths = ["C:/dev/grok-model-router/skills"]

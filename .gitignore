@@ -1,0 +1,17 @@
+# Ignore local user configs that may be generated during testing
+**/.grok/config.toml
+**/.grok/hooks/*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
